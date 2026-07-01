@@ -1,0 +1,42 @@
+version: "3.9"
+
+services:
+
+  db:
+    build:
+      context: .
+      dockerfile: Dockerfile.mysql
+    container_name: moodle_db
+    restart: unless-stopped
+    volumes:
+      - datos_mysql:/var/lib/mysql
+    networks:
+      - red_moodle
+
+  moodle:
+    build:
+      context: .
+      dockerfile: Dockerfile.moodle
+    container_name: moodle_app
+    restart: unless-stopped
+    depends_on:
+      - db
+    ports:
+      - "80:80"
+    environment:
+      MOODLE_DB_HOST: db
+      MOODLE_DB_NAME: moodle
+      MOODLE_DB_USER: usuario_moodle
+      MOODLE_DB_PASSWORD: clave1234
+    volumes:
+      - datos_moodle:/var/moodledata
+    networks:
+      - red_moodle
+
+volumes:
+  datos_mysql:
+  datos_moodle:
+
+networks:
+  red_moodle:
+    driver: bridge

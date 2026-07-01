@@ -1,0 +1,37 @@
+FROM php:8.2-apache
+
+RUN apt-get update && apt-get install -y \
+    libpng-dev \
+    libjpeg-dev \
+    libfreetype6-dev \
+    libzip-dev \
+    libxml2-dev \
+    libicu-dev \
+    libonig-dev \
+    libcurl4-openssl-dev \
+    wget \
+ && rm -rf /var/lib/apt/lists/*
+
+# PASO 2: INSTALAR EXTENSIONES DE php QUE MOODLE USA
+
+RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
+ && docker-php-ext-install gd intl mysqli pdo pdo_mysql zip mbstring xml curl exif opcache
+
+# PASO 3
+
+RUN echo "upload_max_filesize = 100M" >> /usr/local/etc/php/conf.d/moodle.ini \
+ && echo "post_max_size = 100M" >> /usr/local/etc/php/conf.d/moodle.ini \
+ && echo "memory_limit = 256M" >> /usr/local/etc/php/conf.d/moodle.ini \
+ && echo "max_input_vars = 5000" >> /usr/local/etc/php/conf.d/moodle.ini
+
+ RUN a2enmod rewrite
+
+WORKDIR /var/www/html
+
+RUN wget -q -O moodle.tgz https://download.moodle.org/download.php/direct/stable405/moodle-latest-405.tgz && tar -xzf moodle.tgz --strip-components=1 && rm moodle.tgz && chown -R www-data:www-data /var/www/html
+
+EXPOSE 80
+
+VOLUME ["/var/moodledata"]
+
+CMD ["apache2-foreground"]
